@@ -29,8 +29,10 @@ TERMINOLOGY_STATS_TEMPLATE = {URI: None,
 def calc_stats_for_one_terminology(terminology, providers) -> dict:
     try:
         # check for missing required values
-        if terminology["label"] is None and terminology["uri"] is None:
-            raise ValueError("terminology must contain label or uri")
+        if terminology["uri"] is None and terminology["label"] is None:
+            raise ValueError("terminology must contain uri or label")
+        if terminology["source"] is None:
+            raise ValueError("terminology must contain provider")
 
         provider = terminology["source"]
         if not provider in providers:
@@ -62,8 +64,8 @@ def calc_stats_for_one_terminology(terminology, providers) -> dict:
 
     except Exception as e:
         raise RuntimeError(
-            f"Error while processing terminology '{terminology.get('label')}' (URI: {terminology.get('uri')},"
-            f" source: {terminology.get('source')})") from e
+            f"Error while processing terminology '{terminology['label']}' (URI: {terminology['uri']},"
+            f" source: {terminology['source']})") from e
 
 
 def get_onto_stats_from_ols2(api_endpoint, terminology, terminology_stats):
@@ -90,7 +92,6 @@ def get_onto_stats_from_ontoportal(api_endpoint, terminology, terminology_stats)
 
     if apikey is None:
         raise ValueError(f"Missing API key for provider {api_endpoint}")
-
     url = f"{api_endpoint}/ontologies/{terminology['label']}/metrics"
     params = {"apikey": apikey}
     data = send_request(url, params)
@@ -121,6 +122,8 @@ def get_onto_stats_from_jskos2(api_endpoint, terminology, terminology_stats):
     if terminology["source"] == "coli-conc":
         # the number of skos:Concepts is returned in the response header under X-Total-Count
         url = f"{api_endpoint}/voc/concepts"
+        if terminology["uri"] is None:
+            raise ValueError(f"uri required for terminology {terminology['label']}.")
         params = {"uri": terminology["uri"]}
         data, headers = send_request(url, params, return_headers=True)
 
