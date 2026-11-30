@@ -1,5 +1,6 @@
 import os
 import psycopg
+from uuid import UUID
 
 from stats_keys import StatsKey
 
@@ -9,6 +10,7 @@ INDIVIDUAL = StatsKey.INDIVIDUAL.value
 CONCEPT = StatsKey.CONCEPT.value
 TERMINOLOGY = StatsKey.TERMINOLOGY.value
 URI = StatsKey.URI.value
+LABEL = StatsKey.LABEL.value
 SOURCE = StatsKey.SOURCE.value
 TIMESTAMP = StatsKey.TIMESTAMP.value
 
@@ -18,6 +20,28 @@ def get_connection():
         user=os.getenv("DB_USERNAME"),
         password=os.getenv("DB_PASSWORD"),
     )
+
+def get_collection_metadata():
+    metadata = {}
+
+    with get_connection() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT collection_id, uri, label, source
+            FROM collection_resource
+            """
+        )
+
+        for collection_id, uri, label, source in cursor:
+            if collection_id not in metadata:
+                metadata[collection_id] = []
+
+            metadata[collection_id].append({
+                "uri": uri,
+                "label": label,
+                "source": source,
+            })
+    return metadata
 
 
 def insert_collection_stats(collections_stats, connection):
@@ -72,6 +96,7 @@ def insert_terminology_stats(terminologies_stats, connection):
         rows.append(
             (
                 terminology_stats[URI],
+                terminology_stats[LABEL],
                 terminology_stats[SOURCE],
                 terminology_stats[TIMESTAMP],
                 terminology_stats[PROPERTY],
@@ -81,7 +106,7 @@ def insert_terminology_stats(terminologies_stats, connection):
             )
         )
 
-    placeholders = ",".join(["(%s, %s, %s, %s, %s, %s, %s)"] * len(rows))
+    placeholders = ",".join(["(%s, %s, %s, %s, %s, %s, %s, %s)"] * len(rows))
 
     values = []
     for row in rows:
@@ -93,6 +118,7 @@ def insert_terminology_stats(terminologies_stats, connection):
             f"""
             INSERT INTO "terminology_statistics" (
                 {URI},
+                {LABEL},
                 {SOURCE},
                 {TIMESTAMP},
                 {PROPERTY},

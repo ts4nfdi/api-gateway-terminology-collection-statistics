@@ -7,5 +7,6 @@ class StatsKey(StrEnum):
     CONCEPT = "concept_count"
     TERMINOLOGY = "terminology_count"
     URI = "uri"
+    LABEL = "label"
     SOURCE = "source"
     TIMESTAMP = "timestamp"

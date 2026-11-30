@@ -13,10 +13,12 @@ CLASS = StatsKey.CLASS.value
 INDIVIDUAL = StatsKey.INDIVIDUAL.value
 CONCEPT = StatsKey.CONCEPT.value
 URI = StatsKey.URI.value
+LABEL = StatsKey.LABEL.value
 SOURCE = StatsKey.SOURCE.value
 TIMESTAMP = StatsKey.TIMESTAMP.value
 
 TERMINOLOGY_STATS_TEMPLATE = {URI: None,
+                              LABEL: None,
                               SOURCE: None,
                               TIMESTAMP: None,
                               PROPERTY: 0,
@@ -29,8 +31,10 @@ TERMINOLOGY_STATS_TEMPLATE = {URI: None,
 def calc_stats_for_one_terminology(terminology, providers) -> dict:
     try:
         # check for missing required values
-        if terminology["label"] is None and terminology["uri"] is None:
-            raise ValueError("terminology must contain label or uri")
+        if terminology["uri"] is None and terminology["label"] is None:
+            raise ValueError("terminology must contain uri or label")
+        if terminology["source"] is None:
+            raise ValueError("terminology must contain provider")
 
         provider = terminology["source"]
         if not provider in providers:
@@ -50,8 +54,8 @@ def calc_stats_for_one_terminology(terminology, providers) -> dict:
         # add uri to statistics (if not available take label)
         if terminology["uri"] is not None:
             terminology_stats[URI] = terminology["uri"]
-        else:
-            terminology_stats[URI] = terminology["label"]
+        if terminology["label"] is not None:
+            terminology_stats[LABEL] = terminology["label"]
 
         # add source to statistics
         terminology_stats[SOURCE] = terminology["source"]
@@ -62,11 +66,14 @@ def calc_stats_for_one_terminology(terminology, providers) -> dict:
 
     except Exception as e:
         raise RuntimeError(
-            f"Error while processing terminology '{terminology.get('label')}' (URI: {terminology.get('uri')},"
-            f" source: {terminology.get('source')})") from e
+            f"Error while processing terminology '{terminology['label']}' (URI: {terminology['uri']},"
+            f" source: {terminology['source']})") from e
 
 
 def get_onto_stats_from_ols2(api_endpoint, terminology, terminology_stats):
+    if terminology["label"] is None:
+        raise ValueError(f"terminology {terminology['uri']} must contain label")
+
     url = f"{api_endpoint}/ontologies/{terminology['label']}"
     data = send_request(url)
 
@@ -91,6 +98,9 @@ def get_onto_stats_from_ontoportal(api_endpoint, terminology, terminology_stats)
     if apikey is None:
         raise ValueError(f"Missing API key for provider {api_endpoint}")
 
+    if terminology["label"] is None:
+        raise ValueError(f"terminology {terminology['uri']} must contain label")
+
     url = f"{api_endpoint}/ontologies/{terminology['label']}/metrics"
     params = {"apikey": apikey}
     data = send_request(url, params)
@@ -101,6 +111,9 @@ def get_onto_stats_from_ontoportal(api_endpoint, terminology, terminology_stats)
 
 
 def get_onto_stats_from_skosmos(api_endpoint, terminology, terminology_stats):
+    if terminology["label"] is None:
+        raise ValueError(f"terminology {terminology['uri']} must contain label")
+
     url = f"{api_endpoint}/{terminology['label']}/vocabularyStatistics"
     data = send_request(url)
 
@@ -109,6 +122,9 @@ def get_onto_stats_from_skosmos(api_endpoint, terminology, terminology_stats):
 
 def get_onto_stats_from_jskos(api_endpoint, terminology, terminology_stats):
     # the number of skos:Concepts is returned in the response header under X-Total-Count
+    if terminology["label"] is None:
+        raise ValueError(f"terminology {terminology['uri']} must contain label")
+
     url = f"{api_endpoint}/search"
     params = {"voc": terminology["label"],
               "limit": 1}
@@ -121,6 +137,8 @@ def get_onto_stats_from_jskos2(api_endpoint, terminology, terminology_stats):
     if terminology["source"] == "coli-conc":
         # the number of skos:Concepts is returned in the response header under X-Total-Count
         url = f"{api_endpoint}/voc/concepts"
+        if terminology["uri"] is None:
+            raise ValueError(f"terminology {terminology['label']} must contain uri")
         params = {"uri": terminology["uri"]}
         data, headers = send_request(url, params, return_headers=True)
 
@@ -154,6 +172,9 @@ def get_onto_stats_from_gnd(api_endpoint, terminology, terminology_stats):
 
 
 def get_onto_stats_from_nerc(api_endpoint, terminology, terminology_stats):
+    if terminology["label"] is None:
+        raise ValueError(f"terminology {terminology['uri']} must contain label")
+
     query = f"""
     PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 
