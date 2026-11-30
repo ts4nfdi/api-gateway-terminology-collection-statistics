@@ -49,12 +49,11 @@ def calc_stats_for_one_terminology(terminology, providers) -> dict:
         # How to source the terminology stats is provider dependent. The function adds the counts to terminology_stats
         function(providers[provider]["api_endpoint"], terminology, terminology_stats)
 
-        # add uri to statistics
-        if terminology_stats[URI] is None:
-            if terminology["uri"] is None:
-                raise RuntimeError("could not find uri for terminology")
-            else:
-                terminology_stats[URI] = terminology["uri"]
+        # add uri to statistics (if not available take label)
+        if terminology["uri"] is not None:
+            terminology_stats[URI] = terminology["uri"]
+        else:
+            terminology_stats[URI] = terminology["label"]
 
         # add source to statistics
         terminology_stats[SOURCE] = terminology["source"]
