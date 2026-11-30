@@ -84,7 +84,7 @@ def calc_stats_for_collections(providers, collections):
         unique_terminologies = {}
 
         for stats in terminologies_stats:
-            key = (stats["uri"], stats["source"])
+            key = (stats[StatsKey.URI.value], stats[StatsKey.LABEL.value], stats[StatsKey.SOURCE.value])
 
             if key not in unique_terminologies:
                 unique_terminologies[key] = stats

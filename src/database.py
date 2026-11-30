@@ -10,6 +10,7 @@ INDIVIDUAL = StatsKey.INDIVIDUAL.value
 CONCEPT = StatsKey.CONCEPT.value
 TERMINOLOGY = StatsKey.TERMINOLOGY.value
 URI = StatsKey.URI.value
+LABEL = StatsKey.LABEL.value
 SOURCE = StatsKey.SOURCE.value
 TIMESTAMP = StatsKey.TIMESTAMP.value
 
@@ -95,6 +96,7 @@ def insert_terminology_stats(terminologies_stats, connection):
         rows.append(
             (
                 terminology_stats[URI],
+                terminology_stats[LABEL],
                 terminology_stats[SOURCE],
                 terminology_stats[TIMESTAMP],
                 terminology_stats[PROPERTY],
@@ -104,7 +106,7 @@ def insert_terminology_stats(terminologies_stats, connection):
             )
         )
 
-    placeholders = ",".join(["(%s, %s, %s, %s, %s, %s, %s)"] * len(rows))
+    placeholders = ",".join(["(%s, %s, %s, %s, %s, %s, %s, %s)"] * len(rows))
 
     values = []
     for row in rows:
@@ -116,6 +118,7 @@ def insert_terminology_stats(terminologies_stats, connection):
             f"""
             INSERT INTO "terminology_statistics" (
                 {URI},
+                {LABEL},
                 {SOURCE},
                 {TIMESTAMP},
                 {PROPERTY},

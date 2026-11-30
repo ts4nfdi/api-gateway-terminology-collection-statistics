@@ -13,10 +13,12 @@ CLASS = StatsKey.CLASS.value
 INDIVIDUAL = StatsKey.INDIVIDUAL.value
 CONCEPT = StatsKey.CONCEPT.value
 URI = StatsKey.URI.value
+LABEL = StatsKey.LABEL.value
 SOURCE = StatsKey.SOURCE.value
 TIMESTAMP = StatsKey.TIMESTAMP.value
 
 TERMINOLOGY_STATS_TEMPLATE = {URI: None,
+                              LABEL: None,
                               SOURCE: None,
                               TIMESTAMP: None,
                               PROPERTY: 0,
@@ -52,8 +54,8 @@ def calc_stats_for_one_terminology(terminology, providers) -> dict:
         # add uri to statistics (if not available take label)
         if terminology["uri"] is not None:
             terminology_stats[URI] = terminology["uri"]
-        else:
-            terminology_stats[URI] = terminology["label"]
+        if terminology["label"] is not None:
+            terminology_stats[LABEL] = terminology["label"]
 
         # add source to statistics
         terminology_stats[SOURCE] = terminology["source"]
